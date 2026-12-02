@@ -458,13 +458,14 @@ function goals(st){
   <div class="badges">${B.map(([n,ok])=>`<span class="bdg ${ok?'got':''}"><i>${ok?'★':'☆'}</i>${n}</span>`).join('')}</div></section>`;
 }
 function progress(){
-  if(!sessions.length)return `<p class="empty">No workouts yet. Log your first session in Train and your history shows up here.</p>`;
+  if(!sessions.length)return `<p class="empty">No workouts yet. Log your first session in Train and your history shows up here.</p>${backupCard()}`;
   const st=streaks();
   const opts=Object.keys(EX).filter(id=>sessions.some(s=>s.ex&&s.ex[id]));
   if(!opts.includes(trendEx))trendEx=opts[0];
   const pts=!trendEx?[]:sessions.filter(s=>s.ex&&s.ex[trendEx]).slice(0,10).reverse().map(s=>({t:s.ts,q:s.ex[trendEx].vq||'',c:(DAYS.find(x=>x.id===s.day)||DAYS[0]).col,v:s.ex[trendEx].sets.reduce((a,b)=>a+b,0)}));
   const mx=Math.max(1,...pts.map(p=>p.v)),u=EX[trendEx]?EX[trendEx].u:'';
-  return `<div class="stats"><div class="stat"><b>${sessions.length}</b><span>workouts</span></div><div class="stat"><b>${thisWeek().length}/4</b><span>this week</span></div><div class="stat"><b>${st.cur}</b><span>week streak</span></div></div>
+  const lb=ls.get('mm_lastBackup',0),stale=mode!=='db'&&Date.now()-lb>7*864e5;
+  return `${stale?`<div class="banner"><b>Back up your log</b><span>${lb?`Last backup ${Math.floor((Date.now()-lb)/864e5)} days ago.`:'You haven’t backed up yet.'} Your workouts are only on this device.</span><button class="chip on" id="bkSave2" style="justify-self:start;margin-top:8px">Back up now</button></div>`:''}<div class="stats"><div class="stat"><b>${sessions.length}</b><span>workouts</span></div><div class="stat"><b>${thisWeek().length}/4</b><span>this week</span></div><div class="stat"><b>${st.cur}</b><span>week streak</span></div></div>
   <div class="pg"><div class="pcol">${calendar()}${goals(st)}
   ${opts.length?`<section class="card"><h3>Trend: total ${u} per session</h3>
   <select id="trend" aria-label="Exercise" style="margin:10px 0 4px">${opts.map(id=>`<option value="${id}" ${id===trendEx?'selected':''}>${esc(EX[id].n)}</option>`).join('')}</select>
@@ -474,8 +475,36 @@ function progress(){
     return `<div class="hist" style="flex-wrap:wrap;--dc:${D?D.col:'var(--line)'}"><button class="hbtn" data-h="${esc(q.id)}" aria-expanded="${op}"><b>${q.act?`${esc(q.act.k)} · ${esc(q.act.min)} min${q.act.km?' · '+esc(q.act.km)+' km':''}`:(D?D.n:'Workout')}</b><p>${fmtD(q.ts)}${q.act?'':` · ${ks.length} exercise${ks.length!==1?'s':''}`}${q.easy?' · easy':''}${sw&&!q.alt?` · ${sw} swapped`:''}${q.fin?' · finisher ✓':''}${q.feel?' · felt '+esc(FEEL[q.feel-1]||'').toLowerCase():''}</p></button>
     ${op?`<div class="det" style="flex-basis:100%">${ks.map(k=>{const e=q.ex[k];return `<div><b>${esc(nameOf(k,e))}</b>: ${e.sets.map(esc).join(' · ')} ${EX[k]?EX[k].u:''}${(e.vq||e.vr)?' ('+esc(e.vq||e.vr)+')':''}${e.swap&&EX[e.swap]?` <span class="small">— instead of ${esc(EX[e.swap].n)}</span>`:''}</div>`}).join('')}
     ${q.note?`<div class="small">Notes: ${esc(q.note)}</div>`:''}
-    <div class="row" style="margin-top:8px"><button class="del ${armDel===q.id?'arm':''}" data-del="${esc(q.id)}">${armDel===q.id?'Tap to delete':'Delete'}</button></div></div>`:''}</div>`}).join('')}</section></div></div>`;
+    <div class="row" style="margin-top:8px"><button class="del ${armDel===q.id?'arm':''}" data-del="${esc(q.id)}">${armDel===q.id?'Tap to delete':'Delete'}</button></div></div>`:''}</div>`}).join('')}</section>${backupCard()}</div></div>`;
 }
+let bkMsg='';
+function backupCard(){const lb=ls.get('mm_lastBackup',0);
+  return `<section class="card" id="bk"><h3>Back up &amp; restore</h3>
+  <p class="small" style="margin:6px 0 12px">${mode==='db'?'Your log syncs to your Claude account. A backup file is extra insurance.':'Your log is stored on this device only. Save a backup file now and then, and restore it on a new phone or after reinstalling.'} Last backup: ${lb?fmtD(lb):'never'}.</p>
+  <div class="row"><button class="chip on" id="bkSave">Back up</button><label class="chip" for="bkFile" style="display:inline-flex;align-items:center;cursor:pointer">Restore from file</label><input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden><button class="chip" id="bkCopy">Copy backup</button></div>
+  ${bkMsg?`<p class="small" style="margin-top:10px;font-weight:600;color:var(--ink)">${esc(bkMsg)}</p>`:''}</section>`}
+function backupJSON(){return JSON.stringify({app:'mollandia-moves',v:1,exported:Date.now(),sessions:sessions.map(({id,...r})=>({id,...r}))})}
+async function doBackup(){const txt=backupJSON(),name=`mollandia-moves-backup-${ymd(Date.now())}.json`;let ok=false;
+  try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Mollandia Moves backup'});ok=true}}catch(e){if(e&&e.name==='AbortError'){bkMsg='Backup cancelled.';keep(render);return}}
+  if(!ok){try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);ok=true}catch(e){}}
+  if(ok){ls.set('mm_lastBackup',Date.now());bkMsg=`Backup saved: ${sessions.length} workouts. Keep the file somewhere safe (Files, Drive or email).`}
+  else bkMsg='Couldn’t save a file here. Use Copy backup and paste it into a note or email instead.';
+  keep(render)}
+async function copyBackup(){try{await navigator.clipboard.writeText(backupJSON());ls.set('mm_lastBackup',Date.now());bkMsg='Backup copied. Paste it into a note or email to yourself. To restore, save that text as a .json file.'}catch(e){bkMsg='Couldn’t copy here. Use Back up instead.'}keep(render)}
+function clean(q){if(!q||typeof q!=='object'||typeof q.id!=='string'||!/^[\w.-]{1,40}$/.test(q.id)||typeof q.ts!=='number'||!DAYS.some(x=>x.id===q.day))return null;
+  const ex={};for(const k of Object.keys(q.ex||{}).slice(0,12)){const e=q.ex[k];if(!/^[\w]{1,24}$/.test(k)||!e||!Array.isArray(e.sets))continue;
+    const o={sets:e.sets.map(Number).filter(n=>isFinite(n)&&n>=0).slice(0,10)};if(typeof e.vq==='string')o.vq=e.vq.slice(0,30);if(typeof e.vr==='string')o.vr=e.vr.slice(0,80);if(typeof e.swap==='string'&&EX[e.swap])o.swap=e.swap;if(typeof e.name==='string')o.name=e.name.slice(0,60);if(o.sets.length)ex[k]=o}
+  const r={type:'session',day:q.day,ts:q.ts,ex,fin:!!q.fin,easy:!!q.easy,alt:!!q.alt,note:typeof q.note==='string'?q.note.slice(0,300):''};
+  if(q.feel>=1&&q.feel<=5)r.feel=Math.round(q.feel);
+  if(q.act&&typeof q.act.k==='string'){r.act={k:q.act.k.slice(0,40),min:Math.max(0,Math.round(+q.act.min)||30)};if(+q.act.km>0)r.act.km=Math.round(+q.act.km*10)/10}
+  if(!r.act&&!Object.keys(ex).length)return null;return{id:q.id,...r}}
+async function doRestore(file){let data;try{data=JSON.parse(await file.text())}catch(e){bkMsg='That file isn’t a Mollandia Moves backup.';keep(render);return}
+  const list=(Array.isArray(data)?data:data&&data.sessions)||[];const have=new Set(sessions.map(x=>x.id));let add=0,bad=0;
+  for(const raw of list.slice(0,5000)){const q=clean(raw);if(!q){bad++;continue}if(have.has(q.id))continue;have.add(q.id);sessions.push(q);add++;
+    if(mode==='db'){try{const {id,...b}=q;await col.doc(id).set(b)}catch(e){toLocal(q)}}else toLocal(q)}
+  sessions.sort((a,b)=>b.ts-a.ts);
+  bkMsg=add?`Restored ${add} workout${add>1?'s':''}${list.length-add-bad>0?` (${list.length-add-bad} already here)`:''}.`:(list.length?'Nothing new — those workouts are already here.':'No workouts found in that file.');
+  keep(render)}
 function render(){
   
   renderTop();
@@ -507,6 +536,7 @@ M.addEventListener('change',e=>{const t=e.target,d=dr();
   if(t.dataset.warm!=null){d.warm[+t.dataset.warm]=t.checked;saveDraft();const s=t.closest('details').querySelector('summary');s.textContent=`Warm-up · ${d.warm.filter(Boolean).length}/${WARM.length}`}
   else if(t.id==='fin'){d.fin=t.checked;saveDraft()}
   else if(t.id==='trend'){trendEx=t.value;render()}
+  else if(t.id==='bkFile'&&t.files&&t.files[0]){doRestore(t.files[0])}
   else if(t.id==='wdate'&&t.value){d.date=t.value;d.dateOn=ymd(Date.now());saveDraft()}
   else if(t.dataset.rd&&t.value)redate(t.dataset.rd,t.value)});
 M.addEventListener('click',async e=>{
@@ -519,6 +549,8 @@ M.addEventListener('click',async e=>{
   const vqb=e.target.closest('[data-vq]');if(vqb){const d=dr(),id=vqb.dataset.vq,v=vqb.dataset.v;d.vq[id]=pick(id)===v?'-':v;saveDraft();keep(render);return}
   const fb=e.target.closest('[data-feel]');if(fb){const d=dr(),f=+fb.dataset.feel;d.feel=d.feel===f?0:f;saveDraft();keep(render);return}
   if(e.target.closest('#wmstart')){wmOpen();return}
+  if(e.target.id==='bkSave'||e.target.id==='bkSave2'){await doBackup();return}
+  if(e.target.id==='bkCopy'){await copyBackup();return}
   const cal=e.target.closest('[data-cal]');if(cal){calM+=+cal.dataset.cal;keep(render);return}
   const ac=e.target.closest('[data-act]');if(ac){const d=dr();d.act=d.act||{};d.act.k=ac.dataset.act;saveDraft();keep(render);return}
   const al=e.target.closest('[data-alt]');if(al){const d=dr();d.alt=al.dataset.alt==='1';saveDraft();keep(render);return}
