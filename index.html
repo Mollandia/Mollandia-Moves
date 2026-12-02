@@ -141,7 +141,8 @@ details ul{margin:4px 0 6px;padding-left:20px;font-size:15px}
 .viewsw{display:flex;justify-content:center;gap:2px;width:max-content;margin:0 auto 12px;background:rgba(255,255,255,.35);border-radius:999px;padding:3px}
 .viewsw button{border:0;background:none;border-radius:999px;min-height:32px;padding:2px 12px;font-size:13px;font-weight:600;color:var(--on)}
 .viewsw button[aria-pressed=true]{background:#fff;color:var(--on);box-shadow:0 2px 6px rgba(0,0,0,.08)}
-html.desk .wrap{max-width:1240px;padding:0 32px}
+html.desk .wrap{max-width:1128px;padding:0 32px}
+html.desk .tb .set{grid-template-columns:64px 180px 52px 54px}
 html.desk header{padding:28px 0 24px}
 html.desk header .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);grid-template-areas:"t wk" "p wk" "st wk";column-gap:40px;align-items:center}
 html.desk .viewsw{grid-area:sw;margin:0 0 10px auto}
@@ -149,10 +150,11 @@ html.desk header h1{grid-area:t;text-align:left}html.desk header p{grid-area:p;t
 html.desk .week{grid-area:wk;margin:0}
 html.desk nav .wrap{max-width:520px;padding:8px 0}
 html.desk main{padding-top:22px}
-html.desk .tl{display:grid;grid-template-columns:380px minmax(0,1fr);grid-template-areas:"a b" "c b";column-gap:24px;align-items:start}
-html.desk .ta{grid-area:a}html.desk .tc{grid-area:c;position:sticky;top:76px}
-html.desk .tb{grid-area:b;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;align-items:start}
+html.desk .tl{display:grid;grid-template-columns:360px minmax(0,680px);justify-content:center;grid-template-areas:"a b" "c b";column-gap:24px;align-items:start}
+html.desk .ta{grid-area:a}html.desk .tc{grid-area:c}
+html.desk .tb{grid-area:b;display:flex;flex-direction:column;gap:16px;max-width:680px}
 html.desk .tb .card{margin:0}
+
 html.desk .gg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}html.desk .gg .card{margin:0}
 html.desk .pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 html.desk .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
