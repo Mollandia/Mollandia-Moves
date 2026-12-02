@@ -143,7 +143,7 @@ details ul{margin:4px 0 6px;padding-left:20px;font-size:15px}
 .viewsw button[aria-pressed=true]{background:#fff;color:var(--on);box-shadow:0 2px 6px rgba(0,0,0,.08)}
 html.desk .wrap{max-width:1240px;padding:0 32px}
 html.desk header{padding:28px 0 24px}
-html.desk header .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);grid-template-areas:"sw sw" "t wk" "p wk" "st wk";column-gap:40px;align-items:center}
+html.desk header .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);grid-template-areas:"t wk" "p wk" "st wk";column-gap:40px;align-items:center}
 html.desk .viewsw{grid-area:sw;margin:0 0 10px auto}
 html.desk header h1{grid-area:t;text-align:left}html.desk header p{grid-area:p;text-align:left}html.desk .status{grid-area:st;text-align:left}
 html.desk .week{grid-area:wk;margin:0}
@@ -192,7 +192,6 @@ html.desk .cd{aspect-ratio:auto;width:42px;height:42px;margin:0 auto}html.desk .
 </head>
 <body>
 <header><div class="wrap">
-  <div class="viewsw" role="group" aria-label="Layout"><button data-view="auto">Auto</button><button data-view="phone">Phone</button><button data-view="desk">Browser</button></div>
   <h1>Mollandia Moves</h1>
   <p>4-day beginner plan · bands, kettlebell, bar &amp; dips</p>
   <div class="week" id="week"></div>
@@ -550,11 +549,9 @@ async function removeSession(id){
 }
 
 // layout mode
-let view=ls.get('mm_view','auto');const mq=window.matchMedia('(min-width: 1000px)');
-function applyView(){const desk=view==='desk'||(view==='auto'&&mq.matches);document.documentElement.classList.toggle('desk',desk);
-  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view))}
+const view='auto';const mq=window.matchMedia('(min-width: 1000px)');
+function applyView(){const desk=view==='desk'||(view==='auto'&&mq.matches);document.documentElement.classList.toggle('desk',desk);}
 try{mq.addEventListener('change',applyView)}catch(e){}
-document.querySelector('.viewsw').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;view=b.dataset.view;ls.set('mm_view',view);applyView()});
 applyView();
 // workout mode
 let wm=null,wmLock=null;
