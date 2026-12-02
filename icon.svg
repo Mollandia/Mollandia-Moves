@@ -1,19 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <rect width="1024" height="1024" fill="#5cc2ff"/>
-  <circle cx="880" cy="150" r="280" fill="#ffffff" opacity=".18"/>
-  <g transform="translate(36 20)">
+  <g transform="translate(60 0)">
     <g stroke="#ff5d73" stroke-width="44" stroke-linecap="round">
-      <line x1="70" y1="520" x2="180" y2="520"/>
-      <line x1="110" y1="620" x2="180" y2="620"/>
-      <line x1="140" y1="720" x2="185" y2="720"/>
+      <line x1="20" y1="470" x2="120" y2="470"/>
+      <line x1="50" y1="570" x2="120" y2="570"/>
+      <line x1="75" y1="670" x2="120" y2="670"/>
     </g>
-    <g fill="#062a45" stroke="#062a45" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M300 790 V320 L500 600 L700 320 V790" fill="none" stroke-width="110"/>
-      <ellipse cx="392" cy="392" rx="84" ry="60" transform="rotate(54 392 392)" stroke="none"/>
-      <ellipse cx="608" cy="392" rx="84" ry="60" transform="rotate(-54 608 392)" stroke="none"/>
-      <circle cx="300" cy="262" r="74" stroke="none"/><circle cx="700" cy="262" r="74" stroke="none"/>
+    <path d="M170 860 V170 H340 L520 460 L700 170 H870 V860 H710 V450 L566 680 H474 L330 450 V860 Z" fill="#062a45"/>
+    <g transform="translate(178 236) scale(0.72)">
+      <path d="M170 870 C175 760 230 690 320 660 C360 560 470 496 572 516 C652 532 694 580 704 632 C694 560 684 490 694 420 L842 414 C852 540 872 660 852 762 C838 830 782 862 700 862 L170 872 Z" fill="#5cc2ff"/>
+      <rect x="650" y="216" width="226" height="214" rx="84" transform="rotate(-6 763 323)" fill="#5cc2ff"/>
+      <g fill="none" stroke="#062a45" stroke-width="20" stroke-linecap="round">
+        <path d="M664 278 C690 272 714 274 736 284"/>
+        <path d="M662 326 C690 320 716 322 740 332"/>
+        <path d="M666 374 C692 368 716 370 738 380"/>
+        <path d="M690 412 C730 396 780 392 830 404"/>
+        <path d="M420 660 C440 600 500 572 560 580" opacity=".6"/>
+      </g>
     </g>
-    <path d="M372 420 Q396 372 424 360" fill="none" stroke="#5cc2ff" stroke-width="16" stroke-linecap="round" opacity=".6"/>
-    <path d="M628 420 Q604 372 576 360" fill="none" stroke="#5cc2ff" stroke-width="16" stroke-linecap="round" opacity=".6"/>
   </g>
 </svg>
