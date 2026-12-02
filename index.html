@@ -485,6 +485,10 @@ function backupCard(){const lb=ls.get('mm_lastBackup',0);
   ${bkMsg?`<p class="small" style="margin-top:10px;font-weight:600;color:var(--ink)">${esc(bkMsg)}</p>`:''}</section>`}
 function backupJSON(){return JSON.stringify({app:'mollandia-moves',v:1,exported:Date.now(),sessions:sessions.map(({id,...r})=>({id,...r}))})}
 async function doBackup(){const txt=backupJSON(),name=`mollandia-moves-backup-${ymd(Date.now())}.json`;let ok=false;
+  if(window.claude&&window.claude.use){let dl=null;try{dl=await window.claude.use('downloads')}catch(e){}
+    if(dl){try{await dl.save({filename:name,data:txt});ls.set('mm_lastBackup',Date.now());bkMsg=`Backup saved: ${sessions.length} workouts. Keep the file somewhere safe (Files, Drive or email).`}
+      catch(e){bkMsg=e&&e.code==='declined'?'Backup cancelled.':e&&e.code==='host_unavailable'?'This app can’t save files — open it in a browser, or use Copy backup.':'Couldn’t save the file here. Try Copy backup instead.'}
+      keep(render);return}}
   try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Mollandia Moves backup'});ok=true}}catch(e){if(e&&e.name==='AbortError'){bkMsg='Backup cancelled.';keep(render);return}}
   if(!ok){try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);ok=true}catch(e){}}
   if(ok){ls.set('mm_lastBackup',Date.now());bkMsg=`Backup saved: ${sessions.length} workouts. Keep the file somewhere safe (Files, Drive or email).`}
