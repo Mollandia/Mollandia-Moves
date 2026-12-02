@@ -1,15 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <rect width="1024" height="1024" fill="#5cc2ff"/>
-  <circle cx="880" cy="150" r="280" fill="#ffffff" opacity=".18"/>
-  <g transform="translate(40 -10)">
-    <g stroke="#ff5d73" stroke-width="46" stroke-linecap="round">
-      <line x1="80" y1="600" x2="216" y2="600"/>
-      <line x1="130" y1="700" x2="216" y2="700"/>
-      <line x1="170" y1="800" x2="226" y2="800"/>
+  <circle cx="880" cy="140" r="280" fill="#ffffff" opacity=".18"/>
+  <g transform="translate(18 -14)">
+    <g stroke="#ffffff" stroke-width="38" stroke-linecap="round">
+      <line x1="345" y1="335" x2="305" y2="265"/>
+      <line x1="450" y1="310" x2="450" y2="230"/>
+      <line x1="555" y1="335" x2="595" y2="265"/>
     </g>
-    <path d="M380 540 C350 250 674 250 644 540" fill="none" stroke="#062a45" stroke-width="80" stroke-linecap="round"/>
-    <circle cx="512" cy="690" r="256" fill="#062a45"/>
-    <rect x="380" y="928" width="264" height="40" fill="#5cc2ff"/>
-    <path d="M400 800 V616 L512 724 L624 616 V800" fill="none" stroke="#ffffff" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M230 610 C255 480 355 420 455 420 C565 420 628 488 642 560 C648 520 642 468 632 430 L782 418 C800 520 818 650 818 742 C818 830 762 872 682 872 L230 872 Z" fill="#062a45"/>
+    <rect x="596" y="232" width="226" height="208" rx="92" fill="#062a45"/>
+    <path d="M628 372 C680 402 742 398 792 362" fill="none" stroke="#2f6f99" stroke-width="22" stroke-linecap="round"/>
+    <path d="M300 700 C330 600 450 570 545 630" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" opacity=".28"/>
+    <rect x="168" y="572" width="128" height="330" rx="44" fill="#ff5d73"/>
   </g>
 </svg>
