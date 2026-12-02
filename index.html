@@ -137,6 +137,28 @@ details ul{margin:4px 0 6px;padding-left:20px;font-size:15px}
 .wmrest b{display:block;font:800 clamp(76px,24vw,120px)/1.05 Unbounded,sans-serif;color:var(--acct);font-variant-numeric:tabular-nums;margin:6px 0 14px}
 .wmrest p{font-size:17px;margin:0 0 22px}
 .wmbig2{font-size:19px;line-height:1.45}
+/* layout modes */
+.viewsw{display:flex;justify-content:center;gap:2px;width:max-content;margin:0 auto 12px;background:rgba(255,255,255,.35);border-radius:999px;padding:3px}
+.viewsw button{border:0;background:none;border-radius:999px;min-height:32px;padding:2px 12px;font-size:13px;font-weight:600;color:var(--on)}
+.viewsw button[aria-pressed=true]{background:#fff;color:var(--on);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+html.desk .wrap{max-width:1240px;padding:0 32px}
+html.desk header{padding:28px 0 24px}
+html.desk header .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);grid-template-areas:"sw sw" "t wk" "p wk" "st wk";column-gap:40px;align-items:center}
+html.desk .viewsw{grid-area:sw;margin:0 0 10px auto}
+html.desk header h1{grid-area:t;text-align:left}html.desk header p{grid-area:p;text-align:left}html.desk .status{grid-area:st;text-align:left}
+html.desk .week{grid-area:wk;margin:0}
+html.desk nav .wrap{max-width:520px;padding:8px 0}
+html.desk main{padding-top:22px}
+html.desk .tl{display:grid;grid-template-columns:380px minmax(0,1fr);grid-template-areas:"a b" "c b";column-gap:24px;align-items:start}
+html.desk .ta{grid-area:a}html.desk .tc{grid-area:c;position:sticky;top:76px}
+html.desk .tb{grid-area:b;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;align-items:start}
+html.desk .tb .card{margin:0}
+html.desk .gg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}html.desk .gg .card{margin:0}
+html.desk .pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+html.desk .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+html.desk .wm .wmin{max-width:760px}
+html.desk .rest{bottom:24px}
+html.desk .cd{aspect-ratio:auto;width:42px;height:42px;margin:0 auto}html.desk .cal{gap:8px 5px}
 @media(prefers-reduced-motion:no-preference){.tick.pop{animation:pop .25s ease-out}@keyframes pop{50%{transform:scale(1.12)}}}
 @media(max-width:600px){.wk{padding:7px 8px;font-size:12px}.wk b{font-size:12px}.days button small{font-size:12px}.days button{font-size:14px}}
 .viz{display:block;width:100%;max-width:420px;height:auto;margin:6px 0 4px;background:var(--bg);border-radius:10px}
@@ -170,6 +192,7 @@ details ul{margin:4px 0 6px;padding-left:20px;font-size:15px}
 </head>
 <body>
 <header><div class="wrap">
+  <div class="viewsw" role="group" aria-label="Layout"><button data-view="auto">Auto</button><button data-view="phone">Phone</button><button data-view="desk">Browser</button></div>
   <h1>Mollandia Moves</h1>
   <p>4-day beginner plan · bands, kettlebell, bar &amp; dips</p>
   <div class="week" id="week"></div>
@@ -357,14 +380,17 @@ function train(){
   const any=Object.values(d.v).some(a=>a.some(n=>n!==''&&n!=null));
   const dt=pickedDate(d);
   const dl=deload();
-  return `${dl?`<div class="banner"><b>Easy week time</b><span>${dl}</span></div>`:''}<div class="days" role="group" aria-label="Choose session">${DAYS.map(x=>`<button data-day="${x.id}" style="--dc:${x.col}" aria-pressed="${x.id===sel}">${x.id===sg&&!dd.has(x.id)?'<span class="dot" title="Up next"></span>':''}${x.n}<small>${dd.has(x.id)?'Done ✓':x.w}</small></button>`).join('')}</div>
+  return `${dl?`<div class="banner"><b>Easy week time</b><span>${dl}</span></div>`:''}<div class="tl"><div class="ta"><div class="days" role="group" aria-label="Choose session">${DAYS.map(x=>`<button data-day="${x.id}" style="--dc:${x.col}" aria-pressed="${x.id===sel}">${x.id===sg&&!dd.has(x.id)?'<span class="dot" title="Up next"></span>':''}${x.n}<small>${dd.has(x.id)?'Done ✓':x.w}</small></button>`).join('')}</div>
   <h2>${D.n}</h2><p class="meta" style="margin:2px 0 12px">${D.where} · about 45–60 min · stop each set with 2–3 reps left</p>
   <section class="card mode"><div class="seg" role="group" aria-label="Session type"><button data-alt="0" aria-pressed="${!d.alt}">Standard</button><button data-alt="1" aria-pressed="${!!d.alt}">Alternate</button></div>
   <p class="small" style="margin:8px 2px 10px">${d.alt?'Low-energy day? Log something easy instead — it still counts towards your week.':'The full plan. Not feeling it? Switch to Alternate and log a walk, swim or ride instead.'}</p>
   <div class="datebar" style="margin:0"><div><label for="wdate">Workout date</label><input type="date" id="wdate" value="${dt}" max="${ymd(Date.now())}"></div>
   ${d.alt?'':`<button class="chip ${d.easy?'on':''}" id="easy" aria-pressed="${!!d.easy}">Easy: 2 sets</button>`}</div></section>
-  ${d.alt?altBody(d):std(D,d,any)}`;
+  ${d.alt?'':wmw(d)}</div>
+  ${d.alt?`<div class="tb">${altBody(d)}</div>`:std(D,d,any)}</div>`;
 }
+function wmw(d){return `<button class="wmgo" id="wmstart"><span>Start workout mode</span><small>One exercise at a time · big buttons · auto rest</small></button>
+  <section class="card"><details ${d.warm.every(Boolean)&&d.warm.length===WARM.length?'':'open'}><summary>Warm-up · ${d.warm.filter(Boolean).length}/${WARM.length}</summary>${WARM.map((w,i)=>`<label class="chk"><input type="checkbox" data-warm="${i}" ${d.warm[i]?'checked':''}>${w}</label>`).join('')}</details></section>`}
 function altBody(d){const a=d.act||{};const ok=!!a.k;
   return `<section class="card"><h3>What did you do?</h3><div class="row" style="margin-top:10px">${ACTS.map(k=>`<button class="chip ${a.k===k?'on':''}" data-act="${k}">${k}</button>`).join('')}</div>
   ${a.k==='Other'?`<input class="vin" id="actname" value="${esc(a.name||'')}" placeholder="Activity name" aria-label="Activity name">`:''}
@@ -374,14 +400,12 @@ function altBody(d){const a=d.act||{};const ok=!!a.k;
   <textarea id="note" rows="2" style="margin-top:12px" placeholder="Notes" aria-label="Session notes">${esc(d.note)}</textarea></section>
   <button class="primary" id="save" ${ok?'':'disabled'}>Save activity</button>`}
 function std(D,d,any){return `
-  <button class="wmgo" id="wmstart"><span>Start workout mode</span><small>One exercise at a time · big buttons · auto rest</small></button>
-  <section class="card"><details ${d.warm.every(Boolean)&&d.warm.length===WARM.length?'':'open'}><summary>Warm-up · ${d.warm.filter(Boolean).length}/${WARM.length}</summary>${WARM.map((w,i)=>`<label class="chk"><input type="checkbox" data-warm="${i}" ${d.warm[i]?'checked':''}>${w}</label>`).join('')}</details></section>
-  ${D.ex.map(([id,t])=>card(id,t)).join('')}
-  <section class="card"><h3>Finisher</h3><p style="margin:6px 0">${D.fin}</p><label class="chk"><input type="checkbox" id="fin" ${d.fin?'checked':''}>Finisher done</label>
+  <div class="tb">${D.ex.map(([id,t])=>card(id,t)).join('')}</div>
+  <div class="tc"><section class="card"><h3>Finisher</h3><p style="margin:6px 0">${D.fin}</p><label class="chk"><input type="checkbox" id="fin" ${d.fin?'checked':''}>Finisher done</label>
   <div class="small" style="margin-top:14px;font-weight:600">How did it feel?</div><div class="row feel" role="group" aria-label="How did it feel">${FEEL.map((f,i)=>`<button class="chip sm ${d.feel===i+1?'on':''}" data-feel="${i+1}" aria-pressed="${d.feel===i+1}"><b>${i+1}</b> ${f}</button>`).join('')}</div>
   <textarea id="note" rows="2" style="margin-top:12px" placeholder="Notes: anything sore?" aria-label="Session notes">${esc(d.note)}</textarea></section>
   <button class="primary" id="save" ${any?'':'disabled'}>Save workout</button>
-  <p class="small" style="text-align:center">Tap ✓ after each set to start the rest timer. An empty box uses the grey number. Feeling flat? Switch to Alternate at the top, or turn on Easy.</p>`;
+  <p class="small" style="text-align:center">Tap ✓ after each set to start the rest timer. An empty box uses the grey number. Feeling flat? Switch to Alternate at the top, or turn on Easy.</p></div>`;
 }
 function deload(){
   const wk=wkOf(Date.now());
@@ -399,9 +423,9 @@ function guide(){
   <p><b>Effort:</b> end every set with 2–3 good reps left. <b>Rest:</b> 90 s on main lifts, 45–60 s on the rest. A/B pairs are supersets: alternate, then rest.</p>
   <p><b>Progress:</b> when every set hits the top of its range, make it harder next time (the app shows “Ready to progress”). Weeks 1–2 stay at the low end. Every 6–8 weeks, take an easy week with half the sets.</p>
   <p><b>3-month goal:</b> 5 unassisted chin-ups and 10 full dips.</p></section>
-  <section class="card"><h3>Warm-up, every session</h3><ol>${WARM.map(w=>`<li>${w}</li>`).join('')}</ol></section>
+  <div class="gg"><section class="card"><h3>Warm-up, every session</h3><ol>${WARM.map(w=>`<li>${w}</li>`).join('')}</ol></section>
   ${DAYS.map(D=>`<section class="card gday" style="--dc:${D.col}"><h3>${D.w} · ${D.n}</h3><p class="meta">${D.where}</p>${D.ex.map(([id,t])=>{const x=EX[id];return `<details><summary>${t} · ${esc(x.n)} — ${x.s} × ${range(x)}</summary><ul>${x.c.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>${exSVG(id)}<p class="small">Easier: ${esc(x.e)} · Harder: ${esc(x.h)}</p></details>`}).join('')}<p class="small">Finisher: ${D.fin}</p></section>`).join('')}
-  <section class="card"><h3>Safety</h3><p>Muscle burn is fine; sharp or joint pain means switch to the easier version. Check park bars for wobble and dry wet bars before hanging. Inspect bands for nicks. In summer train early or late and bring water. If you have a heart condition or injury, check with a doctor first.</p></section></div>`;
+  <section class="card"><h3>Safety</h3><p>Muscle burn is fine; sharp or joint pain means switch to the easier version. Check park bars for wobble and dry wet bars before hanging. Inspect bands for nicks. In summer train early or late and bring water. If you have a heart condition or injury, check with a doctor first.</p></section></div></div>`;
 }
 function streaks(){
   const cnt={};for(const q of sessions){const w=wkOf(q.ts);cnt[w]=(cnt[w]||0)+1}
@@ -440,16 +464,16 @@ function progress(){
   const pts=!trendEx?[]:sessions.filter(s=>s.ex&&s.ex[trendEx]).slice(0,10).reverse().map(s=>({t:s.ts,q:s.ex[trendEx].vq||'',c:(DAYS.find(x=>x.id===s.day)||DAYS[0]).col,v:s.ex[trendEx].sets.reduce((a,b)=>a+b,0)}));
   const mx=Math.max(1,...pts.map(p=>p.v)),u=EX[trendEx]?EX[trendEx].u:'';
   return `<div class="stats"><div class="stat"><b>${sessions.length}</b><span>workouts</span></div><div class="stat"><b>${thisWeek().length}/4</b><span>this week</span></div><div class="stat"><b>${st.cur}</b><span>week streak</span></div></div>
-  ${calendar()}${goals(st)}
+  <div class="pg"><div class="pcol">${calendar()}${goals(st)}
   ${opts.length?`<section class="card"><h3>Trend: total ${u} per session</h3>
   <select id="trend" aria-label="Exercise" style="margin:10px 0 4px">${opts.map(id=>`<option value="${id}" ${id===trendEx?'selected':''}>${esc(EX[id].n)}</option>`).join('')}</select>
   ${pts.map(p=>`<div class="bar" style="--dc:${p.c}"><span>${fmtD(p.t)}${p.q?`<small>${esc(p.q)}</small>`:''}</span><i style="width:${Math.max(4,p.v/mx*100)}%"></i><em>${p.v}</em></div>`).join('')}
-  <p class="small">Oldest at top. Fewer reps on a lighter band or heavier bell is still progress.</p></section>`:''}
+  <p class="small">Oldest at top. Fewer reps on a lighter band or heavier bell is still progress.</p></section>`:''}</div><div class="pcol">
   <section class="card"><h3>History</h3><p class="small">Tap one to see details.</p>${sessions.map(q=>{const D=DAYS.find(x=>x.id===q.day);const ks=Object.keys(q.ex||{});const sw=ks.filter(k=>q.ex[k].swap).length;const op=openH.has(q.id);
     return `<div class="hist" style="flex-wrap:wrap;--dc:${D?D.col:'var(--line)'}"><button class="hbtn" data-h="${esc(q.id)}" aria-expanded="${op}"><b>${q.act?`${esc(q.act.k)} · ${esc(q.act.min)} min${q.act.km?' · '+esc(q.act.km)+' km':''}`:(D?D.n:'Workout')}</b><p>${fmtD(q.ts)}${q.act?'':` · ${ks.length} exercise${ks.length!==1?'s':''}`}${q.easy?' · easy':''}${sw&&!q.alt?` · ${sw} swapped`:''}${q.fin?' · finisher ✓':''}${q.feel?' · felt '+esc(FEEL[q.feel-1]||'').toLowerCase():''}</p></button>
     ${op?`<div class="det" style="flex-basis:100%">${ks.map(k=>{const e=q.ex[k];return `<div><b>${esc(nameOf(k,e))}</b>: ${e.sets.map(esc).join(' · ')} ${EX[k]?EX[k].u:''}${(e.vq||e.vr)?' ('+esc(e.vq||e.vr)+')':''}${e.swap&&EX[e.swap]?` <span class="small">— instead of ${esc(EX[e.swap].n)}</span>`:''}</div>`}).join('')}
     ${q.note?`<div class="small">Notes: ${esc(q.note)}</div>`:''}
-    <div class="row" style="margin-top:8px"><button class="del ${armDel===q.id?'arm':''}" data-del="${esc(q.id)}">${armDel===q.id?'Tap to delete':'Delete'}</button></div></div>`:''}</div>`}).join('')}</section>`;
+    <div class="row" style="margin-top:8px"><button class="del ${armDel===q.id?'arm':''}" data-del="${esc(q.id)}">${armDel===q.id?'Tap to delete':'Delete'}</button></div></div>`:''}</div>`}).join('')}</section></div></div>`;
 }
 function render(){
   
@@ -525,6 +549,13 @@ async function removeSession(id){
   if(mode==='db')try{await col.doc(id).delete()}catch(e){}
 }
 
+// layout mode
+let view=ls.get('mm_view','auto');const mq=window.matchMedia('(min-width: 1000px)');
+function applyView(){const desk=view==='desk'||(view==='auto'&&mq.matches);document.documentElement.classList.toggle('desk',desk);
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view))}
+try{mq.addEventListener('change',applyView)}catch(e){}
+document.querySelector('.viewsw').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;view=b.dataset.view;ls.set('mm_view',view);applyView()});
+applyView();
 // workout mode
 let wm=null,wmLock=null;
 const wmList=()=>DAYS.find(x=>x.id===sel).ex;
