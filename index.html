@@ -161,6 +161,7 @@ html.desk .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 html.desk .wm .wmin{max-width:760px}
 html.desk .rest{bottom:24px}
 html.desk .cd{aspect-ratio:auto;width:42px;height:42px;margin:0 auto}html.desk .cal{gap:8px 5px}
+.live.on{box-shadow:inset 0 0 0 2px var(--gr),var(--sh)}
 @media(prefers-reduced-motion:no-preference){.tick.pop{animation:pop .25s ease-out}@keyframes pop{50%{transform:scale(1.12)}}}
 @media(max-width:600px){.wk{padding:7px 8px;font-size:12px}.wk b{font-size:12px}.days button small{font-size:12px}.days button{font-size:14px}}
 .viz{display:block;width:100%;max-width:420px;height:auto;margin:6px 0 4px;background:var(--bg);border-radius:10px}
@@ -328,6 +329,8 @@ const KG=['8 kg','12 kg','16 kg','20 kg','24 kg'];
 const BELL=new Set(['kbrow','gob','rdl','lunge','press','dl','step','swing','carry']),BAND=new Set(['pullapart','face','bridge','lat']);
 const optsOf=id=>QP[id]||(BELL.has(id)?(id==='lunge'||id==='step'?['Bodyweight',...KG]:KG):BAND.has(id)?['Light band','Medium band','Heavy band']:['Easier','Standard','Harder']);
 const FEEL=['Very easy','Easy','Solid','Hard','Very hard'];
+const FBC={apiKey:"AIzaSyAwasl59sxOs09AO1dvLK5_R8O-YQEo89s",authDomain:"mollandia-moves.firebaseapp.com",projectId:"mollandia-moves",storageBucket:"mollandia-moves.firebasestorage.app",messagingSenderId:"802884425793",appId:"1:802884425793:web:2e49a424358fa469a04ec0"}; // public web config; access is controlled by Firestore rules
+const FBV='10.12.2';
 const ACTS=['Walk','Swim','Bike ride','Easy jog','Yoga / stretch','Other'];
 const WARM=['Brisk walk or light jog, 3 min','Arm circles and leg swings, 10 each way','Band pull-aparts × 15','Bodyweight squats × 10','Kettlebell halos × 5 each way','Dead hang 15–20 s (upper) or hip bridges × 10 (lower)','One light warm-up set of exercise 1'];
 
@@ -361,7 +364,7 @@ const last=id=>{for(const s of sessions){const e=s.ex&&s.ex[id];if(e&&e.sets&&e.
 function renderTop(){
   const d=doneDays();
   $('#week').innerHTML=DAYS.map(x=>`<div class="wk ${d.has(x.id)?'done':''}" style="--dc:${x.col}"><b>${d.has(x.id)?'✓ ':''}${x.n}</b>${x.w}</div>`).join('');
-  $('#status').textContent=mode==='db'?`Synced to your account · ${d.size}/4 this week`:mode==='wait'?'Connecting…':`Saved on this device only · ${d.size}/4 this week`;
+  $('#status').textContent=mode==='db'?`Synced to your account · ${d.size}/4 this week`:mode==='fb'?`Live backup on · ${d.size}/4 this week`:mode==='wait'?'Connecting…':`Saved on this device only · ${d.size}/4 this week`;
 }
 function card(o,tag){
   const d=dr(),id=cur(o),x=def(id,o),n=d.easy?Math.min(2,x.s):x.s,v=d.v[id]||[],dn=d.done[id]||[],L=id.startsWith('x_')?null:last(id);
@@ -464,8 +467,8 @@ function progress(){
   if(!opts.includes(trendEx))trendEx=opts[0];
   const pts=!trendEx?[]:sessions.filter(s=>s.ex&&s.ex[trendEx]).slice(0,10).reverse().map(s=>({t:s.ts,q:s.ex[trendEx].vq||'',c:(DAYS.find(x=>x.id===s.day)||DAYS[0]).col,v:s.ex[trendEx].sets.reduce((a,b)=>a+b,0)}));
   const mx=Math.max(1,...pts.map(p=>p.v)),u=EX[trendEx]?EX[trendEx].u:'';
-  const lb=ls.get('mm_lastBackup',0),stale=mode!=='db'&&Date.now()-lb>7*864e5;
-  return `${stale?`<div class="banner"><b>Back up your log</b><span>${lb?`Last backup ${Math.floor((Date.now()-lb)/864e5)} days ago.`:'You haven’t backed up yet.'} Your workouts are only on this device.</span><button class="chip on" id="bkSave2" style="justify-self:start;margin-top:8px">Back up now</button></div>`:''}<div class="stats"><div class="stat"><b>${sessions.length}</b><span>workouts</span></div><div class="stat"><b>${thisWeek().length}/4</b><span>this week</span></div><div class="stat"><b>${st.cur}</b><span>week streak</span></div></div>
+  const lb=ls.get('mm_lastBackup',0),stale=mode==='local'&&Date.now()-lb>7*864e5;
+  return `${stale?`<div class="banner"><b>Back up your log</b><span>${lb?`Last backup ${Math.floor((Date.now()-lb)/864e5)} days ago.`:'You haven’t backed up yet.'} Your workouts are only on this device.${FBC&&!(window.claude&&window.claude.use)?' Or turn on Live backup below so you never lose them.':''}</span><button class="chip on" id="bkSave2" style="justify-self:start;margin-top:8px">Back up now</button></div>`:''}<div class="stats"><div class="stat"><b>${sessions.length}</b><span>workouts</span></div><div class="stat"><b>${thisWeek().length}/4</b><span>this week</span></div><div class="stat"><b>${st.cur}</b><span>week streak</span></div></div>
   <div class="pg"><div class="pcol">${calendar()}${goals(st)}
   ${opts.length?`<section class="card"><h3>Trend: total ${u} per session</h3>
   <select id="trend" aria-label="Exercise" style="margin:10px 0 4px">${opts.map(id=>`<option value="${id}" ${id===trendEx?'selected':''}>${esc(EX[id].n)}</option>`).join('')}</select>
@@ -478,9 +481,45 @@ function progress(){
     <div class="row" style="margin-top:8px"><button class="del ${armDel===q.id?'arm':''}" data-del="${esc(q.id)}">${armDel===q.id?'Tap to delete':'Delete'}</button></div></div>`:''}</div>`}).join('')}</section>${backupCard()}</div></div>`;
 }
 let bkMsg='';
+let fbFail=false,fb=null,fbMsg='',fbE='',fbP='',fbBusy=false;
+function liveCard(){if(!FBC||(window.claude&&window.claude.use))return '';
+  if(!fb)return `<section class="card"><h3>Live backup</h3><p class="small" style="margin-top:6px">${fbFail?'Can’t reach live backup right now (offline?). Workouts still save on this device — reopen the app when you’re online.':'Connecting…'}</p></section>`;
+  if(fb.user)return `<section class="card live on"><h3>Live backup is on</h3><p class="small" style="margin:6px 0 12px">Every workout saves to the cloud as you log it. Signed in as <b>${esc(fb.user.email||'')}</b>. Sign in with the same email on any phone or computer to see your log.</p><button class="chip" id="fbOut">Sign out</button>${fbMsg?`<p class="small" style="margin-top:10px;font-weight:600;color:var(--ink)">${esc(fbMsg)}</p>`:''}</section>`;
+  return `<section class="card live"><h3>Live backup</h3><p class="small" style="margin:6px 0 12px">Create a free account (any email + a password) and every workout saves to the cloud instantly. Workouts already on this phone get uploaded too.</p>
+  <form id="fbForm" style="display:grid;gap:8px" autocomplete="on"><input class="vin" style="margin:0" id="fbEmail" type="email" autocomplete="email" placeholder="Email" value="${esc(fbE)}" aria-label="Email">
+  <input class="vin" style="margin:0" id="fbPw" type="password" autocomplete="current-password" placeholder="Password (6+ characters)" value="${esc(fbP)}" aria-label="Password">
+  <div class="row"><button class="chip on" type="submit" id="fbIn" ${fbBusy?'disabled':''}>Sign in</button><button class="chip" type="button" id="fbUp" ${fbBusy?'disabled':''}>Create account</button><button class="del" type="button" id="fbReset">Forgot password?</button></div></form>
+  ${fbMsg?`<p class="small" style="margin-top:10px;font-weight:600;color:var(--ink)">${esc(fbMsg)}</p>`:''}</section>`}
+function fbErrText(e){const c=(e&&e.code)||'';return c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found')?'Wrong email or password.':c.includes('email-already-in-use')?'That email already has an account — tap Sign in.':c.includes('weak-password')?'Password needs at least 6 characters.':c.includes('invalid-email')?'That email doesn’t look right.':c.includes('network')?'No connection — try again when you’re online.':c.includes('too-many-requests')?'Too many tries — wait a minute.':'Something went wrong ('+c+').'}
+async function fbInit(){if(!FBC||(window.claude&&window.claude.use))return;
+  try{const B=`https://www.gstatic.com/firebasejs/${FBV}/`;
+    const [A,U,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+    const app=A.initializeApp(FBC),auth=U.getAuth(app);let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){db=F.getFirestore(app)}
+    fb={U,F,auth,db,user:null,unsub:null};
+    U.onAuthStateChanged(auth,u=>{fb.user=u;if(fb.unsub){fb.unsub();fb.unsub=null}
+      if(!u){mode='local';sessions=ls.get('ps_local',[]);softRender();return}
+      mode='fb';const c=F.collection(db,'users',u.uid,'sessions');let up=false;
+      fb.unsub=F.onSnapshot(c,{includeMetadataChanges:false},async snap=>{const remote=snap.docs.map(x=>({id:x.id,...x.data()}));
+        if(!up&&!snap.metadata.fromCache){up=true;const pend=ls.get('ps_local',[]).filter(l=>!remote.some(r=>r.id===l.id));
+          for(const p of pend){try{const {id,...b}=p;await F.setDoc(F.doc(db,'users',u.uid,'sessions',id),b);remote.push(p)}catch(e){}}
+          if(pend.length)fbMsg=`Uploaded ${pend.length} workout${pend.length>1?'s':''} from this device.`;ls.set('ps_local',[])}
+        sessions=remote.sort((a,b)=>b.ts-a.ts);softRender()},err=>{fbMsg='Sync problem: '+(err.code||'unknown')+'. Your workouts are still safe on this device.';softRender()})});
+  }catch(e){fb=null;fbFail=true;fbMsg='';}
+  softRender()}
+async function fbAct(kind){if(!fb||fbBusy)return;const em=($('#fbEmail')||{}).value||fbE,pw=($('#fbPw')||{}).value||fbP;fbE=em;fbP=pw;
+  if(kind!=='reset'&&(!em||!pw)){fbMsg='Enter your email and a password.';keep(render);return}
+  fbBusy=true;fbMsg='';keep(render);
+  try{if(kind==='in')await fb.U.signInWithEmailAndPassword(fb.auth,em,pw);
+    else if(kind==='up')await fb.U.createUserWithEmailAndPassword(fb.auth,em,pw);
+    else{if(!em){fbMsg='Type your email first, then tap Forgot password.';}else{await fb.U.sendPasswordResetEmail(fb.auth,em);fbMsg='Password reset email sent.'}}
+    if(kind!=='reset'){fbP='';fbMsg=kind==='up'?'Account created — live backup is on.':'Signed in — live backup is on.'}}
+  catch(e){fbMsg=fbErrText(e)}
+  fbBusy=false;keep(render)}
+const rSet=q=>{const {id,...b}=q;return mode==='db'?col.doc(id).set(b):fb.F.setDoc(fb.F.doc(fb.db,'users',fb.user.uid,'sessions',id),b)};
+const rDel=id=>mode==='db'?col.doc(id).delete():fb.F.deleteDoc(fb.F.doc(fb.db,'users',fb.user.uid,'sessions',id));
 function backupCard(){const lb=ls.get('mm_lastBackup',0);
-  return `<section class="card" id="bk"><h3>Back up &amp; restore</h3>
-  <p class="small" style="margin:6px 0 12px">${mode==='db'?'Your log syncs to your Claude account. A backup file is extra insurance.':'Your log is stored on this device only. Save a backup file now and then, and restore it on a new phone or after reinstalling.'} Last backup: ${lb?fmtD(lb):'never'}.</p>
+  return `${liveCard()}<section class="card" id="bk"><h3>Back up &amp; restore</h3>
+  <p class="small" style="margin:6px 0 12px">${mode==='db'||mode==='fb'?'Your log syncs to the cloud. A backup file is extra insurance.':'Your log is stored on this device only. Save a backup file now and then, and restore it on a new phone or after reinstalling.'} Last backup: ${lb?fmtD(lb):'never'}.</p>
   <div class="row"><button class="chip on" id="bkSave">Back up</button><label class="chip" for="bkFile" style="display:inline-flex;align-items:center;cursor:pointer">Restore from file</label><input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden><button class="chip" id="bkCopy">Copy backup</button></div>
   ${bkMsg?`<p class="small" style="margin-top:10px;font-weight:600;color:var(--ink)">${esc(bkMsg)}</p>`:''}</section>`}
 function backupJSON(){return JSON.stringify({app:'mollandia-moves',v:1,exported:Date.now(),sessions:sessions.map(({id,...r})=>({id,...r}))})}
@@ -505,7 +544,7 @@ function clean(q){if(!q||typeof q!=='object'||typeof q.id!=='string'||!/^[\w.-]{
 async function doRestore(file){let data;try{data=JSON.parse(await file.text())}catch(e){bkMsg='That file isn’t a Mollandia Moves backup.';keep(render);return}
   const list=(Array.isArray(data)?data:data&&data.sessions)||[];const have=new Set(sessions.map(x=>x.id));let add=0,bad=0;
   for(const raw of list.slice(0,5000)){const q=clean(raw);if(!q){bad++;continue}if(have.has(q.id))continue;have.add(q.id);sessions.push(q);add++;
-    if(mode==='db'){try{const {id,...b}=q;await col.doc(id).set(b)}catch(e){toLocal(q)}}else toLocal(q)}
+    if(mode==='db'||mode==='fb'){try{await rSet(q)}catch(e){toLocal(q)}}else toLocal(q)}
   sessions.sort((a,b)=>b.ts-a.ts);
   bkMsg=add?`Restored ${add} workout${add>1?'s':''}${list.length-add-bad>0?` (${list.length-add-bad} already here)`:''}.`:(list.length?'Nothing new — those workouts are already here.':'No workouts found in that file.');
   keep(render)}
@@ -515,7 +554,7 @@ function render(){
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false'));
   $('#main').innerHTML=tab==='train'?train():tab==='guide'?guide():progress();
 }
-function softRender(){renderTop();const a=document.activeElement;if(tab==='train'&&a&&a.closest&&a.closest('#main')&&a.matches('input,textarea'))return;render()}
+function softRender(){renderTop();const a=document.activeElement;if(a&&a.closest&&a.closest('#main')&&a.matches('input,textarea'))return;render()}
 
 // rest timer
 let rEnd=0,rInt=null;
@@ -534,8 +573,11 @@ M.addEventListener('input',e=>{const t=e.target,d=dr();
   if(t.dataset.ex){(d.v[t.dataset.ex]||(d.v[t.dataset.ex]=[]))[+t.dataset.i]=t.value;const s=$('#save');if(s)s.disabled=!Object.values(d.v).some(a=>a.some(n=>n!==''&&n!=null))}
   else if(t.dataset.vr!=null)d.vr[t.dataset.vr]=t.value;
   else if(t.id==='note')d.note=t.value;
+  else if(t.id==='fbEmail'){fbE=t.value;return}
+  else if(t.id==='fbPw'){fbP=t.value;return}
   else if(t.id==='actmin'||t.id==='actkm'||t.id==='actname'){const a=d.act||(d.act={});a[t.id==='actmin'?'min':t.id==='actkm'?'km':'name']=t.value;const sv=$('#save');if(sv&&d.alt)sv.disabled=!a.k}
   saveDraft()});
+M.addEventListener('submit',e=>{if(e.target.id==='fbForm'){e.preventDefault();fbAct('in')}});
 M.addEventListener('change',e=>{const t=e.target,d=dr();
   if(t.dataset.warm!=null){d.warm[+t.dataset.warm]=t.checked;saveDraft();const s=t.closest('details').querySelector('summary');s.textContent=`Warm-up · ${d.warm.filter(Boolean).length}/${WARM.length}`}
   else if(t.id==='fin'){d.fin=t.checked;saveDraft()}
@@ -555,6 +597,9 @@ M.addEventListener('click',async e=>{
   if(e.target.closest('#wmstart')){wmOpen();return}
   if(e.target.id==='bkSave'||e.target.id==='bkSave2'){await doBackup();return}
   if(e.target.id==='bkCopy'){await copyBackup();return}
+  if(e.target.id==='fbUp'){e.preventDefault();await fbAct('up');return}
+  if(e.target.id==='fbReset'){await fbAct('reset');return}
+  if(e.target.id==='fbOut'){try{await fb.U.signOut(fb.auth)}catch(x){}fbMsg='Signed out. New workouts save on this device only.';return}
   const cal=e.target.closest('[data-cal]');if(cal){calM+=+cal.dataset.cal;keep(render);return}
   const ac=e.target.closest('[data-act]');if(ac){const d=dr();d.act=d.act||{};d.act.k=ac.dataset.act;saveDraft();keep(render);return}
   const al=e.target.closest('[data-alt]');if(al){const d=dr();d.alt=al.dataset.alt==='1';saveDraft();keep(render);return}
@@ -573,7 +618,7 @@ async function saveSession(){
   s.id='s'+now;
   sessions=[s,...sessions].sort((a,b)=>b.ts-a.ts);delete drafts[sel];saveDraft();stopR();openSw.clear();
   sel=suggest();ls.set('ps_sel',sel);tab='progress';render();window.scrollTo(0,0);
-  if(mode==='db'){try{const {id,...body}=s;await col.doc(id).set(body)}catch(err){toLocal(s);$('#status').textContent='Couldn’t sync — saved on this device'}}
+  if(mode==='db'||mode==='fb'){try{await rSet(s)}catch(err){toLocal(s);$('#status').textContent='Couldn’t sync — saved on this device'}}
   else toLocal(s);
 }
 async function redate(id,v){const q=sessions.find(x=>x.id===id);if(!q)return;const ts=fromYmd(v);if(ymd(q.ts)===v)return;
@@ -583,7 +628,7 @@ async function redate(id,v){const q=sessions.find(x=>x.id===id);if(!q)return;con
 function toLocal(s){const L=ls.get('ps_local',[]);if(!L.some(x=>x.id===s.id))L.unshift(s);ls.set('ps_local',L)}
 async function removeSession(id){
   sessions=sessions.filter(s=>s.id!==id);ls.set('ps_local',ls.get('ps_local',[]).filter(s=>s.id!==id));render();
-  if(mode==='db')try{await col.doc(id).delete()}catch(e){}
+  if(mode==='db'||mode==='fb')try{await rDel(id)}catch(e){}
 }
 
 // layout mode
@@ -643,7 +688,7 @@ render();
 let lastDay=ymd(Date.now());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ymd(Date.now())!==lastDay){lastDay=ymd(Date.now());softRender()}});
 (async()=>{
-  if(!window.claude||!window.claude.use){mode='local';renderTop();return}
+  if(!window.claude||!window.claude.use){mode='local';renderTop();fbInit();return}
   mode='wait';renderTop();
   try{
     const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
